@@ -58,7 +58,7 @@ async function fetchNewsFromNewsAPI() {
   try {
     const response = await axios.get(NEWSAPI_URL, {
       params: {
-        q: 'artificial intelligence AI neural networks deep learning machine learning',
+        q: 'artificial intelligence AI neural networks deep learning machine learning GPT Claude Gemini',
         sortBy: 'publishedAt',
         language: 'en',
         apiKey: NEWSAPI_KEY,
@@ -69,115 +69,104 @@ async function fetchNewsFromNewsAPI() {
     const articles = response.data.articles || [];
     console.log(`✅ Se obtuvieron ${articles.length} artículos de noticias`);
     
-    // Combinar contenido de los artículos CON URLs
-    const newsContent = articles
-      .map(article => `
-        Título: ${article.title}
-        Fuente: ${article.source.name}
-        URL: ${article.url}
-        Descripción: ${article.description || ''}
-        Contenido: ${article.content || ''}
-      `)
-      .join('\n---\n');
-
-    // Devolver tanto el contenido como los artículos para mapear URLs
-    return { newsContent, articles };
+    return articles;
   } catch (error) {
     console.error('❌ Error obteniendo noticias:', error.message);
-    return null;
-  }
-}
-
-/**
- * Función para extraer innovaciones usando DeepSeek
- */
-async function extractInnovationsFromText(newsContent) {
-  const prompt = `
-Analiza el siguiente contenido de noticias sobre IA y extrae SOLO los próximos inventos/desarrollos en IA que:
-1. AÚN NO han sido lanzados o están en desarrollo
-2. Son desarrollos verificables (mencionados en noticias reales)
-3. Son de empresas reales conocidas
-
-Para cada invento encontrado, devuelve SOLO JSON válido (sin markdown) con esta estructura:
-{
-  "innovations": [
-    {
-      "name": "nombre del invento",
-      "company": "empresa creadora",
-      "category": "language|vision|robotics|audio|multimodal|agent",
-      "description": "descripción concisa (una sola línea)",
-      "launchDate": "fecha o trimestre estimado (ej: 2026-Q2)",
-      "source": "nombre del medio que lo reportó",
-      "sourceTitle": "título del artículo original",
-      "status": "en desarrollo|fase avanzada|pruebas beta"
-    }
-  ]
-}
-
-Si no encuentras innovaciones verificables, devuelve:
-{"innovations": []}
-
-Contenido de noticias:
-${newsContent}
-
-Devuelve SOLO el JSON, sin explicaciones adicionales.
-`;
-
-  try {
-    const response = await axios.post(
-      DEEPSEEK_API_URL,
-      {
-        model: 'deepseek-chat',
-        messages: [
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        temperature: 0.3,
-        max_tokens: 2000
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-
-    const content = response.data.choices[0].message.content;
-    
-    // Limpiar respuesta si tiene markdown
-    const cleanedContent = content
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-    
-    const parsed = JSON.parse(cleanedContent);
-    return parsed.innovations || [];
-  } catch (error) {
-    console.error('❌ Error extrayendo innovaciones con DeepSeek:', error.message);
     return [];
   }
 }
 
 /**
- * Mapear URLs de artículos a las innovaciones extraídas
+ * Función para extraer innovaciones usando DeepSeek
+ * Procesa artículo por artículo con URL incluida
  */
-function mapArticleURLs(innovations, articles) {
-  return innovations.map(innovation => {
-    // Buscar el artículo que mencione el título o la empresa
-    const matchingArticle = articles.find(article => 
-      (article.title && article.title.toLowerCase().includes(innovation.company.toLowerCase())) ||
-      (article.title && article.title.toLowerCase().includes(innovation.name.toLowerCase()))
-    );
+async function extractInnovationsFromArticles(articles) {
+  const allInnovations = [];
 
-    return {
-      ...innovation,
-      sourceUrl: matchingArticle?.url || '',
-      sourceTitle: matchingArticle?.title || innovation.source
-    };
-  });
+  for (const article of articles) {
+    const prompt = `
+Analiza el siguiente artículo de noticias sobre IA y extrae SOLO los próximos inventos/desarrollos en IA que:
+1. AÚN NO han sido lanzados o están en desarrollo
+2. Son desarrollos verificables
+3. Son de empresas reales conocidas
+
+IMPORTANTE: Este artículo está en esta URL: ${article.url}
+
+Título: ${article.title}
+Fuente: ${article.source.name}
+Descripción: ${article.description || ''}
+Contenido: ${article.content || ''}
+
+Para cada invento encontrado, devuelve SOLO JSON válido (sin markdown):
+{
+  "innovations": [
+    {
+      "name": "nombre exacto del invento",
+      "company": "empresa creadora",
+      "category": "language|vision|robotics|audio|multimodal|agent",
+      "description": "descripción concisa",
+      "launchDate": "fecha o trimestre estimado",
+      "status": "en desarrollo|fase avanzada|pruebas beta"
+    }
+  ]
+}
+
+Si no encuentras innovaciones, devuelve:
+{"innovations": []}
+
+Responde SOLO con JSON, sin explicaciones.
+`;
+
+    try {
+      const response = await axios.post(
+        DEEPSEEK_API_URL,
+        {
+          model: 'deepseek-chat',
+          messages: [
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          temperature: 0.3,
+          max_tokens: 1000
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      const content = response.data.choices[0].message.content;
+      
+      // Limpiar respuesta
+      const cleanedContent = content
+        .replace(/```json\n?/g, '')
+        .replace(/```\n?/g, '')
+        .trim();
+      
+      const parsed = JSON.parse(cleanedContent);
+      const innovations = parsed.innovations || [];
+
+      // Agregar URL y fuente a cada innovación
+      innovations.forEach(innovation => {
+        allInnovations.push({
+          ...innovation,
+          sourceUrl: article.url,
+          sourceName: article.source.name,
+          sourceTitle: article.title
+        });
+      });
+
+      console.log(`  ✓ ${innovations.length} innovaciones encontradas en: ${article.source.name}`);
+    } catch (error) {
+      console.error(`  ✗ Error procesando artículo:`, error.message);
+    }
+  }
+
+  return allInnovations;
 }
 
 /**
@@ -187,25 +176,22 @@ async function updateInnovations() {
   try {
     console.log('🔄 Iniciando búsqueda de innovaciones...');
     
-    // Obtener noticias reales
-    const newsData = await fetchNewsFromNewsAPI();
+    // Obtener artículos
+    const articles = await fetchNewsFromNewsAPI();
     
-    if (!newsData || !newsData.newsContent) {
+    if (articles.length === 0) {
       console.log('⚠️ No se pudieron obtener noticias');
       return [];
     }
 
-    // Extraer innovaciones con DeepSeek
-    const newInnovations = await extractInnovationsFromText(newsData.newsContent);
+    // Extraer innovaciones de cada artículo
+    const newInnovations = await extractInnovationsFromArticles(articles);
     
     if (newInnovations.length > 0) {
-      // Mapear URLs de los artículos
-      const innovationsWithURLs = mapArticleURLs(newInnovations, newsData.articles);
-      
-      // Combinar con existentes y eliminar duplicados
+      // Eliminar duplicados y agregar a la DB
       innovationsDB = deduplicateInnovations([
         ...innovationsDB,
-        ...innovationsWithURLs.map(i => ({
+        ...newInnovations.map(i => ({
           ...i,
           id: Date.now() + Math.random(),
           addedAt: new Date().toISOString()
@@ -214,7 +200,7 @@ async function updateInnovations() {
       
       saveDatabase();
       console.log(`✅ Se encontraron ${newInnovations.length} nuevas innovaciones`);
-      return innovationsWithURLs;
+      return newInnovations;
     } else {
       console.log('ℹ️ No se encontraron nuevas innovaciones en esta búsqueda');
       return [];
@@ -241,7 +227,7 @@ function deduplicateInnovations(innovations) {
 // Ejecutar búsqueda automática cada 6 horas
 setInterval(updateInnovations, 6 * 60 * 60 * 1000);
 
-// Ejecutar búsqueda inicial al iniciar (con delay para que cargue la DB primero)
+// Ejecutar búsqueda inicial al iniciar
 setTimeout(updateInnovations, 2000);
 
 /**
@@ -305,7 +291,7 @@ app.post('/api/innovations', (req, res) => {
     category,
     description: description || '',
     launchDate: 'TBD',
-    source: 'Manual',
+    sourceName: 'Manual',
     sourceUrl: '',
     sourceTitle: 'Agregado manualmente',
     status: status || 'en desarrollo',
@@ -389,7 +375,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  console.log(`\n🚀 AI Innovation Journal Backend (con NewsAPI)`);
+  console.log(`\n🚀 AI Innovation Journal Backend v2 (NewsAPI + DeepSeek)`);
   console.log(`   Servidor corriendo en http://localhost:${PORT}`);
   console.log(`   GET  /api/innovations      - Obtener todas`);
   console.log(`   POST /api/innovations      - Agregar manual`);
