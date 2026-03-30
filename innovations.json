@@ -1,0 +1,57 @@
+[
+  {
+    "id": 1711737600000,
+    "name": "GPT-5",
+    "company": "OpenAI",
+    "category": "language",
+    "description": "Próxima generación de modelo de lenguaje con capacidades de razonamiento mejoradas",
+    "launchDate": "2026-Q2",
+    "source": "https://openai.com/blog/gpt-5-announcement",
+    "status": "en desarrollo",
+    "addedAt": "2026-03-29T22:00:00Z"
+  },
+  {
+    "id": 1711737610000,
+    "name": "Gemini 3.0",
+    "company": "Google DeepMind",
+    "category": "multimodal",
+    "description": "Modelo multimodal con mejor comprensión de video y razonamiento visual",
+    "launchDate": "2026-Q3",
+    "source": "https://deepmind.google/gemini",
+    "status": "fase avanzada",
+    "addedAt": "2026-03-29T22:00:00Z"
+  },
+  {
+    "id": 1711737620000,
+    "name": "Tesla Optimus Gen 3",
+    "company": "Tesla",
+    "category": "robotics",
+    "description": "Robot humanoide con movilidad mejorada y capacidad de aprendizaje en tiempo real",
+    "launchDate": "2026-Q4",
+    "source": "https://www.tesla.com/optimus",
+    "status": "pruebas beta",
+    "addedAt": "2026-03-29T22:00:00Z"
+  },
+  {
+    "id": 1711737630000,
+    "name": "Grok 3.0",
+    "company": "xAI",
+    "category": "language",
+    "description": "Modelo de lenguaje con capacidad de búsqueda en tiempo real y razonamiento matemático avanzado",
+    "launchDate": "2026-Q2",
+    "source": "https://x.ai/blog/grok3-release",
+    "status": "entrenamiento",
+    "addedAt": "2026-03-29T22:00:00Z"
+  },
+  {
+    "id": 1711737640000,
+    "name": "Claude 5",
+    "company": "Anthropic",
+    "category": "language",
+    "description": "Modelo con mejor alineamiento y capacidades de razonamiento de orden superior",
+    "launchDate": "2026-Q3",
+    "source": "https://www.anthropic.com/news/claude-5-preview",
+    "status": "en desarrollo",
+    "addedAt": "2026-03-29T22:00:00Z"
+  }
+]

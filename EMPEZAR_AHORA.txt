@@ -1,0 +1,163 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                                                                            ║
+║              🚀 5 PASOS PARA EMPEZAR YA MISMO (10 MINUTOS)                ║
+║                                                                            ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+PASO 1: OBTÉN API KEY DE DEEPSEEK (3 minutos)
+═════════════════════════════════════════════
+
+1. Abre: https://platform.deepseek.com
+2. Click "Sign Up"
+3. Registrate (email + password)
+4. Verifica tu email
+5. Ve a "API Keys"
+6. Click "Create API Key"
+7. Copia la clave (empieza con sk-)
+8. Guarda en un lugar seguro
+
+Resultado: sk-xxxxxxxxxxxxxxxxxxxxx
+
+
+PASO 2: INSTALA NODE.JS (5 minutos)
+═══════════════════════════════════
+
+1. Abre: https://nodejs.org
+2. Descarga versión LTS
+3. Instálalo (siguiente, siguiente)
+4. Reinicia tu computadora
+
+Verifica:
+  Abre terminal/PowerShell y escribe:
+  node --version
+  npm --version
+
+
+PASO 3: DESCARGA LOS ARCHIVOS (Ya hecho ✓)
+═══════════════════════════════════════════
+
+✓ Ya descargaste los archivos
+✓ Están en: D:\Android\Projects
+✓ Incluyen todo lo necesario
+
+
+PASO 4: CONFIGURACIÓN (2 minutos)
+═════════════════════════════════
+
+En D:\Android\Projects:
+
+A) Abre .env.example con Notepad
+B) Copia TODO el contenido
+C) Crea nuevo archivo llamado: .env
+D) Pega el contenido
+E) Busca: DEEPSEEK_API_KEY=tu_api_key_aqui
+F) Reemplaza "tu_api_key_aqui" con tu clave de DeepSeek
+G) Guarda el archivo
+
+Ejemplo final en .env:
+  PORT=3001
+  NODE_ENV=development
+  DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxx
+  FRONTEND_URL=http://localhost:3000
+
+
+PASO 5: EJECUTA (1 minuto)
+══════════════════════════
+
+Abre PowerShell en D:\Android\Projects:
+
+  1. Click derecho en carpeta → "Open PowerShell here"
+  
+  O manualmente:
+  - Presiona Windows+R
+  - Escribe: powershell
+  - cd D:\Android\Projects
+
+Luego ejecuta:
+
+  npm install
+
+Espera a que termine (2 minutos aprox)
+
+Luego:
+
+  npm start
+
+Deberías ver:
+
+  🚀 AI Innovation Journal Backend
+     Servidor corriendo en http://localhost:3001
+     ✅ Base de datos cargada: 5 innovaciones
+
+
+PASO 6: TEST (Opcional)
+═══════════════════════
+
+Abre navegador:
+
+  http://localhost:3001/health
+
+Deberías ver:
+  {"status":"ok","innovationsCount":5,"timestamp":"..."}
+
+¡FUNCIONA! ✅
+
+
+════════════════════════════════════════════════════════════════════════════
+
+RESUMEN:
+
+✓ Obtén API Key           (3 min)
+✓ Instala Node.js         (5 min)
+✓ Descarga archivos       (Ya hecho)
+✓ Configura .env          (2 min)
+✓ npm install             (2 min)
+✓ npm start               (1 min)
+
+TOTAL: 13 minutos
+
+════════════════════════════════════════════════════════════════════════════
+
+IMPORTANTE:
+
+• El archivo .env debe estar en D:\Android\Projects
+• DEEPSEEK_API_KEY debe ser tu clave real (sk-xxxxx)
+• Node.js debe estar instalado antes de npm install
+• Si falla, intenta: npm install de nuevo
+
+
+SIGUIENTE:
+
+Cuando npm start esté corriendo:
+
+1. Lee README-SIMPLE.md para entender cómo funciona
+2. Lee QUICK_START.md para publicar en Netlify
+3. ¡Listo! Tu app estará en vivo en Internet
+
+════════════════════════════════════════════════════════════════════════════
+
+¿Preguntas?
+
+"npm: command not found"
+→ Node.js no instalado, ve al PASO 2
+
+"Cannot find module"
+→ Ejecuta: npm install
+
+"DEEPSEEK_API_KEY not found"
+→ Verifica que tu .env existe y tiene la clave correcta
+
+"Port 3001 already in use"
+→ Otro programa usa ese puerto
+→ Intenta: PORT=3002 npm start
+
+════════════════════════════════════════════════════════════════════════════
+
+¡ÉXITO! 🎉
+
+Has completado la configuración inicial.
+Ahora tienes un servidor Express corriendo localmente con DeepSeek integrado.
+
+Próximo paso: Sube a GitHub y Netlify para publicar en Internet.
+
+════════════════════════════════════════════════════════════════════════════
