@@ -69,17 +69,19 @@ async function fetchNewsFromNewsAPI() {
     const articles = response.data.articles || [];
     console.log(`✅ Se obtuvieron ${articles.length} artículos de noticias`);
     
-    // Combinar contenido de los artículos
+    // Combinar contenido de los artículos CON URLs
     const newsContent = articles
       .map(article => `
         Título: ${article.title}
         Fuente: ${article.source.name}
+        URL: ${article.url}
         Descripción: ${article.description || ''}
         Contenido: ${article.content || ''}
       `)
       .join('\n---\n');
 
-    return newsContent;
+    // Devolver tanto el contenido como los artículos para mapear URLs
+    return { newsContent, articles };
   } catch (error) {
     console.error('❌ Error obteniendo noticias:', error.message);
     return null;
@@ -106,6 +108,7 @@ Para cada invento encontrado, devuelve SOLO JSON válido (sin markdown) con esta
       "description": "descripción concisa (una sola línea)",
       "launchDate": "fecha o trimestre estimado (ej: 2026-Q2)",
       "source": "nombre del medio que lo reportó",
+      "sourceTitle": "título del artículo original",
       "status": "en desarrollo|fase avanzada|pruebas beta"
     }
   ]
@@ -159,6 +162,25 @@ Devuelve SOLO el JSON, sin explicaciones adicionales.
 }
 
 /**
+ * Mapear URLs de artículos a las innovaciones extraídas
+ */
+function mapArticleURLs(innovations, articles) {
+  return innovations.map(innovation => {
+    // Buscar el artículo que mencione el título o la empresa
+    const matchingArticle = articles.find(article => 
+      (article.title && article.title.toLowerCase().includes(innovation.company.toLowerCase())) ||
+      (article.title && article.title.toLowerCase().includes(innovation.name.toLowerCase()))
+    );
+
+    return {
+      ...innovation,
+      sourceUrl: matchingArticle?.url || '',
+      sourceTitle: matchingArticle?.title || innovation.source
+    };
+  });
+}
+
+/**
  * Actualizar base de datos de innovaciones desde noticias reales
  */
 async function updateInnovations() {
@@ -166,21 +188,24 @@ async function updateInnovations() {
     console.log('🔄 Iniciando búsqueda de innovaciones...');
     
     // Obtener noticias reales
-    const newsContent = await fetchNewsFromNewsAPI();
+    const newsData = await fetchNewsFromNewsAPI();
     
-    if (!newsContent) {
+    if (!newsData || !newsData.newsContent) {
       console.log('⚠️ No se pudieron obtener noticias');
       return [];
     }
 
     // Extraer innovaciones con DeepSeek
-    const newInnovations = await extractInnovationsFromText(newsContent);
+    const newInnovations = await extractInnovationsFromText(newsData.newsContent);
     
     if (newInnovations.length > 0) {
+      // Mapear URLs de los artículos
+      const innovationsWithURLs = mapArticleURLs(newInnovations, newsData.articles);
+      
       // Combinar con existentes y eliminar duplicados
       innovationsDB = deduplicateInnovations([
         ...innovationsDB,
-        ...newInnovations.map(i => ({
+        ...innovationsWithURLs.map(i => ({
           ...i,
           id: Date.now() + Math.random(),
           addedAt: new Date().toISOString()
@@ -189,7 +214,7 @@ async function updateInnovations() {
       
       saveDatabase();
       console.log(`✅ Se encontraron ${newInnovations.length} nuevas innovaciones`);
-      return newInnovations;
+      return innovationsWithURLs;
     } else {
       console.log('ℹ️ No se encontraron nuevas innovaciones en esta búsqueda');
       return [];
@@ -281,6 +306,8 @@ app.post('/api/innovations', (req, res) => {
     description: description || '',
     launchDate: 'TBD',
     source: 'Manual',
+    sourceUrl: '',
+    sourceTitle: 'Agregado manualmente',
     status: status || 'en desarrollo',
     addedAt: new Date().toISOString()
   };
