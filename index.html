@@ -564,12 +564,17 @@
                 if (params.toString()) url += '?' + params.toString();
 
                 const response = await fetch(url);
+                if (!response.ok) throw new Error('Error en la respuesta del servidor');
+                
                 const data = await response.json();
                 
-                renderInnovations(data);
-                updateStats(data);
+                // La API devuelve {total: X, innovations: [...]}
+                const innovations = Array.isArray(data) ? data : (data.innovations || []);
+                
+                renderInnovations(innovations);
+                updateStats(innovations);
             } catch (error) {
-                showError('Error al cargar las innovaciones');
+                showError('❌ Error al cargar las innovaciones. Verifica que el servidor esté disponible.');
                 console.error(error);
             }
         }
@@ -583,27 +588,50 @@
                 return;
             }
 
-            container.innerHTML = innovations.map(innovation => `
-                <div class="innovation-card card-enter">
-                    <div class="category-badge">${getCategoryEmoji(innovation.category)} ${innovation.category}</div>
-                    <h3>${innovation.name}</h3>
-                    <div class="company">${innovation.company}</div>
-                    <p>${innovation.description}</p>
-                    <div class="innovation-footer">
-                        <span class="status ${innovation.status.toLowerCase().replace(' ', '-')}">${innovation.status}</span>
-                        <span>${new Date(innovation.addedDate).toLocaleDateString()}</span>
+            container.innerHTML = innovations.map(innovation => {
+                const statusClass = innovation.status ? innovation.status.toLowerCase().replace(' ', '-') : 'en-desarrollo';
+                const dateStr = innovation.addedAt || innovation.addedDate || new Date().toISOString();
+                
+                return `
+                    <div class="innovation-card card-enter">
+                        <div class="category-badge">${getCategoryEmoji(innovation.category)} ${innovation.category}</div>
+                        <h3>${innovation.name}</h3>
+                        <div class="company">${innovation.company}</div>
+                        <p>${innovation.description}</p>
+                        <div class="innovation-footer">
+                            <span class="status ${statusClass}">${innovation.status || 'en desarrollo'}</span>
+                            <span>${new Date(dateStr).toLocaleDateString('es-AR')}</span>
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // Actualizar estadísticas
-        async function updateStats(innovations) {
+        function updateStats(innovations) {
+            if (!innovations || !Array.isArray(innovations)) {
+                document.getElementById('totalCount').textContent = '0';
+                document.getElementById('statusCount').textContent = '0';
+                document.getElementById('latestDate').textContent = '-';
+                return;
+            }
+
             const total = innovations.length;
             const enDesarrollo = innovations.filter(i => i.status === 'en desarrollo').length;
-            const latest = innovations.length > 0 
-                ? new Date(Math.max(...innovations.map(i => new Date(i.addedDate)))).toLocaleDateString()
-                : '-';
+            
+            let latest = '-';
+            if (innovations.length > 0) {
+                try {
+                    const dates = innovations
+                        .map(i => new Date(i.addedAt || i.addedDate || Date.now()))
+                        .filter(d => !isNaN(d.getTime()));
+                    if (dates.length > 0) {
+                        latest = new Date(Math.max(...dates)).toLocaleDateString('es-AR');
+                    }
+                } catch (e) {
+                    console.error('Error procesando fechas:', e);
+                }
+            }
 
             document.getElementById('totalCount').textContent = total;
             document.getElementById('statusCount').textContent = enDesarrollo;
